@@ -121,6 +121,33 @@ exports[`Cloudfront Stack Created 1`] = `
         "Name": "staging-decidim-webAcl",
         "Rules": [
           {
+            "Action": {
+              "Block": {},
+            },
+            "Name": "staging-decidim-MalformedFilterParams",
+            "Priority": 0,
+            "Statement": {
+              "ByteMatchStatement": {
+                "FieldToMatch": {
+                  "QueryString": {},
+                },
+                "PositionalConstraint": "CONTAINS",
+                "SearchString": "%5b%5d%5b%5b%5d",
+                "TextTransformations": [
+                  {
+                    "Priority": 0,
+                    "Type": "LOWERCASE",
+                  },
+                ],
+              },
+            },
+            "VisibilityConfig": {
+              "CloudWatchMetricsEnabled": true,
+              "MetricName": "staging-decidim-MalformedFilterParams",
+              "SampledRequestsEnabled": true,
+            },
+          },
+          {
             "Name": "staging-decidim-AWSManagedRulesCommonRuleSet",
             "OverrideAction": {
               "None": {},

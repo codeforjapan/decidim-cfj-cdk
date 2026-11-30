@@ -193,6 +193,27 @@ export class CloudFrontStack extends Stack {
       },
     ];
 
+    // 絞り込みのパラメータを崩した URL（filter[...][][[]...）を辿り続けるクローラーを止める。
+    // 画面の絞り込みフォームからはこの形の URL は作られない
+    rules.unshift({
+      name: `${props.stage}-${props.serviceName}-MalformedFilterParams`,
+      priority: 0,
+      statement: {
+        byteMatchStatement: {
+          searchString: '%5b%5d%5b%5b%5d',
+          fieldToMatch: { queryString: {} },
+          textTransformations: [{ priority: 0, type: 'LOWERCASE' }],
+          positionalConstraint: 'CONTAINS',
+        },
+      },
+      action: { block: {} },
+      visibilityConfig: {
+        cloudWatchMetricsEnabled: true,
+        sampledRequestsEnabled: true,
+        metricName: `${props.stage}-${props.serviceName}-MalformedFilterParams`,
+      },
+    });
+
     // パスは正規化してから判定する
     const pathTransformations = [
       { priority: 0, type: 'URL_DECODE' },
