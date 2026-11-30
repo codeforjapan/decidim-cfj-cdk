@@ -48,6 +48,38 @@ const normalizedSystemPath = Match.objectLike({
 const hostIs = (host: string) =>
   Match.objectLike({ ByteMatchStatement: Match.objectLike({ SearchString: host }) });
 
+test('既定のビヘイビアは CloudFront のヘッダーもオリジンに送る', () => {
+  const prd = buildCloudFrontStack('prd-v032');
+  prd.hasResourceProperties('AWS::CloudFront::Distribution', {
+    DistributionConfig: Match.objectLike({
+      DefaultCacheBehavior: Match.objectLike({
+        OriginRequestPolicyId: '33f36d7e-f396-46d9-90e0-52428a34d9dc',
+      }),
+    }),
+  });
+});
+
+test('崩れた絞り込みパラメータの URL を最初のルールでブロックする', () => {
+  const prd = buildCloudFrontStack('prd-v032');
+  prd.hasResourceProperties('AWS::WAFv2::WebACL', {
+    Rules: Match.arrayWith([
+      Match.objectLike({
+        Name: 'prd-v032-decidim-MalformedFilterParams',
+        Priority: 0,
+        Statement: {
+          ByteMatchStatement: {
+            SearchString: '%5b%5d%5b%5b%5d',
+            FieldToMatch: { QueryString: {} },
+            TextTransformations: [{ Priority: 0, Type: 'LOWERCASE' }],
+            PositionalConstraint: 'CONTAINS',
+          },
+        },
+        Action: { Block: {} },
+      }),
+    ]),
+  });
+});
+
 test('/system は正規化したパスで判定し、各環境の代表ホストでだけ許可する', () => {
   const staging = buildCloudFrontStack('staging');
   staging.hasResourceProperties('AWS::WAFv2::WebACL', {
