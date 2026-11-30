@@ -36,7 +36,9 @@ export class RdsStack extends Stack {
     const config = props.rds;
 
     const rdsProps: DatabaseInstanceSourceProps = {
-      engine: DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_16_13 }),
+      engine: DatabaseInstanceEngine.postgres({
+        version: rds.PostgresEngineVersion.of('16.16', '16', { s3Import: true, s3Export: true }),
+      }),
       instanceType: config.instanceType,
       instanceIdentifier: `${props.stage}-${props.serviceName}-postgresql`,
       vpc: props.vpc,
