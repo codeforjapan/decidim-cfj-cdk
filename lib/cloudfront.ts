@@ -435,7 +435,8 @@ export class CloudFrontStack extends Stack {
         allowedMethods: AllowedMethods.ALLOW_ALL,
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: CachePolicy.CACHING_DISABLED,
-        originRequestPolicy: OriginRequestPolicy.ALL_VIEWER,
+        // CloudFront-Viewer-Address などをアプリに渡す（利用者の IP でのアクセス制限やログに使う）
+        originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_AND_CLOUDFRONT_2022,
         responseHeadersPolicy: noIndexResponseHeadersPolicy,
       },
       // Botによる無効URLへの連続アクセスがRailsまで到達するのを防ぐ。

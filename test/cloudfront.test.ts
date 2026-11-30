@@ -48,6 +48,17 @@ const normalizedSystemPath = Match.objectLike({
 const hostIs = (host: string) =>
   Match.objectLike({ ByteMatchStatement: Match.objectLike({ SearchString: host }) });
 
+test('既定のビヘイビアは CloudFront のヘッダーもオリジンに送る', () => {
+  const prd = buildCloudFrontStack('prd-v032');
+  prd.hasResourceProperties('AWS::CloudFront::Distribution', {
+    DistributionConfig: Match.objectLike({
+      DefaultCacheBehavior: Match.objectLike({
+        OriginRequestPolicyId: '33f36d7e-f396-46d9-90e0-52428a34d9dc',
+      }),
+    }),
+  });
+});
+
 test('崩れた絞り込みパラメータの URL を最初のルールでブロックする', () => {
   const prd = buildCloudFrontStack('prd-v032');
   prd.hasResourceProperties('AWS::WAFv2::WebACL', {
