@@ -2,7 +2,7 @@
 /**
  * ECR ライフサイクルポリシーをコード管理するための diff / apply スクリプト。
  *
- * decidim-cfj リポジトリは dev / staging / prd-v030 の 3 ステージが共有しているため、
+ * decidim-cfj リポジトリは dev / staging / prd-v032 の 3 ステージが共有しているため、
  * ステージ別に分かれている CDK スタックのいずれかに所有させる形にはできない。
  * （CDK が作る nginx リポジトリは removalPolicy: DESTROY なので、同じ扱いにすると
  *   スタック削除で全イメージが消える）

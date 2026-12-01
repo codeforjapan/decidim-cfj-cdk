@@ -111,7 +111,6 @@ test('Elasticache Stack Created', () => {
 test.each([
   ['dev', 'valkey', '8.2', 'valkey8'],
   ['staging', 'valkey', '8.2', 'valkey8'],
-  ['prd-v030', 'valkey', '8.2', 'valkey8'],
   ['prd-v032', 'valkey', '8.2', 'valkey8'],
 ])('%s uses %s %s with the %s parameter group family', (stage, engine, version, family) => {
   const { template } = buildStack(stage);
@@ -126,7 +125,7 @@ test.each([
 });
 
 test('ElasticacheStack creates alarms for every node on production', () => {
-  const stage = 'prd-v030';
+  const stage = 'prd-v032';
   const { template, config } = buildStack(stage);
 
   template.resourceCountIs('AWS::CloudWatch::Alarm', expectedAlarms.length * config.numCacheNodes);
@@ -159,7 +158,7 @@ test('ElasticacheStack creates alarms for every node on production', () => {
 });
 
 test('ElasticacheStack alarms depend on the replication group', () => {
-  const { template } = buildStack('prd-v030');
+  const { template } = buildStack('prd-v032');
 
   const alarms = template.findResources('AWS::CloudWatch::Alarm');
   const names = Object.keys(alarms);

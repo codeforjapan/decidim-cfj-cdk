@@ -34,22 +34,19 @@ test('S3Stack Created', () => {
   expect(template.toJSON()).toMatchSnapshot();
 });
 
-test.each(['prd-v030', 'prd-v032'])(
-  '%s は CDK 管理外の CloudFront にもバケットを読ませる',
-  (stage) => {
-    const template = buildS3Stack(stage);
-    template.hasResourceProperties('AWS::S3::BucketPolicy', {
-      PolicyDocument: {
-        Statement: Match.arrayWith([
-          externalCloudFrontRead([
-            'arn:aws:cloudfront::754230892200:distribution/E2MTSCGBQNOTFD',
-            'arn:aws:cloudfront::887442827229:distribution/E2XE21ENN7AJRM',
-          ]),
+test.each(['prd-v032'])('%s は CDK 管理外の CloudFront にもバケットを読ませる', (stage) => {
+  const template = buildS3Stack(stage);
+  template.hasResourceProperties('AWS::S3::BucketPolicy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        externalCloudFrontRead([
+          'arn:aws:cloudfront::754230892200:distribution/E2MTSCGBQNOTFD',
+          'arn:aws:cloudfront::887442827229:distribution/E2XE21ENN7AJRM',
         ]),
-      },
-    });
-  }
-);
+      ]),
+    },
+  });
+});
 
 test('staging は CDK 管理外の CloudFront を許可しない', () => {
   const policy = buildS3Stack('staging').findResources('AWS::S3::BucketPolicy');

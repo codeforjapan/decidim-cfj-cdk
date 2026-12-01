@@ -91,12 +91,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-001) キーの追い出しが発生",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-001) キーの追い出しが発生",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-001",
+            "Value": "prd-v032-decidim-cache-001",
           },
         ],
         "EvaluationPeriods": 1,
@@ -120,12 +120,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-002) キーの追い出しが発生",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-002) キーの追い出しが発生",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-002",
+            "Value": "prd-v032-decidim-cache-002",
           },
         ],
         "EvaluationPeriods": 1,
@@ -149,12 +149,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-001) エンジンCPU使用率のピークが90%超、5分窓3回連続",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-001) エンジンCPU使用率のピークが90%超、5分窓3回連続",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-001",
+            "Value": "prd-v032-decidim-cache-001",
           },
         ],
         "EvaluationPeriods": 3,
@@ -178,12 +178,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-002) エンジンCPU使用率のピークが90%超、5分窓3回連続",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-002) エンジンCPU使用率のピークが90%超、5分窓3回連続",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-002",
+            "Value": "prd-v032-decidim-cache-002",
           },
         ],
         "EvaluationPeriods": 3,
@@ -207,12 +207,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-001) ホストCPU使用率のピークが45%超、5分窓3回連続（2vCPUのため90/2）",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-001) ホストCPU使用率のピークが45%超、5分窓3回連続（2vCPUのため90/2）",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-001",
+            "Value": "prd-v032-decidim-cache-001",
           },
         ],
         "EvaluationPeriods": 3,
@@ -236,12 +236,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-002) ホストCPU使用率のピークが45%超、5分窓3回連続（2vCPUのため90/2）",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-002) ホストCPU使用率のピークが45%超、5分窓3回連続（2vCPUのため90/2）",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-002",
+            "Value": "prd-v032-decidim-cache-002",
           },
         ],
         "EvaluationPeriods": 3,
@@ -265,12 +265,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-001) メモリ使用率のピークが60%超、5分窓3回連続",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-001) メモリ使用率のピークが60%超、5分窓3回連続",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-001",
+            "Value": "prd-v032-decidim-cache-001",
           },
         ],
         "EvaluationPeriods": 3,
@@ -294,12 +294,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-002) メモリ使用率のピークが60%超、5分窓3回連続",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-002) メモリ使用率のピークが60%超、5分窓3回連続",
         "ComparisonOperator": "GreaterThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-002",
+            "Value": "prd-v032-decidim-cache-002",
           },
         ],
         "EvaluationPeriods": 3,
@@ -323,12 +323,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-001) CPUクレジット残高が100を下回る（上限576、毎時24付与）",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-001) CPUクレジット残高が100を下回る（上限576、毎時24付与）",
         "ComparisonOperator": "LessThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-001",
+            "Value": "prd-v032-decidim-cache-001",
           },
         ],
         "EvaluationPeriods": 3,
@@ -352,12 +352,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-002) CPUクレジット残高が100を下回る（上限576、毎時24付与）",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-002) CPUクレジット残高が100を下回る（上限576、毎時24付与）",
         "ComparisonOperator": "LessThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-002",
+            "Value": "prd-v032-decidim-cache-002",
           },
         ],
         "EvaluationPeriods": 3,
@@ -381,12 +381,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-001) メトリクス欠損または接続ゼロ（ノード消失の疑い）",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-001) メトリクス欠損または接続ゼロ（ノード消失の疑い）",
         "ComparisonOperator": "LessThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-001",
+            "Value": "prd-v032-decidim-cache-001",
           },
         ],
         "EvaluationPeriods": 5,
@@ -410,12 +410,12 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "AlarmActions": [
           "arn:aws:sns:ap-northeast-1:887442827229:decidim-team-address",
         ],
-        "AlarmDescription": "本番Redis(prd-v030-decidim-cache-002) メトリクス欠損または接続ゼロ（ノード消失の疑い）",
+        "AlarmDescription": "本番Redis(prd-v032-decidim-cache-002) メトリクス欠損または接続ゼロ（ノード消失の疑い）",
         "ComparisonOperator": "LessThanThreshold",
         "Dimensions": [
           {
             "Name": "CacheClusterId",
-            "Value": "prd-v030-decidim-cache-002",
+            "Value": "prd-v032-decidim-cache-002",
           },
         ],
         "EvaluationPeriods": 5,
@@ -434,7 +434,7 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
     "RedisParameterGroup": {
       "Properties": {
         "CacheParameterGroupFamily": "valkey8",
-        "Description": "prd-v030-decidim Redis parameter group",
+        "Description": "prd-v032-decidim Redis parameter group",
         "Properties": {
           "maxmemory-policy": "volatile-lru",
         },
@@ -448,16 +448,16 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
         "CacheParameterGroupName": {
           "Ref": "RedisParameterGroup",
         },
-        "CacheSubnetGroupName": "prd-v030-decidim-SubnetGroup",
+        "CacheSubnetGroupName": "prd-v032-decidim-SubnetGroup",
         "Engine": "valkey",
         "EngineVersion": "8.2",
         "MultiAZEnabled": true,
         "NumCacheClusters": 2,
-        "ReplicationGroupDescription": "prd-v030-decidim-cache",
-        "ReplicationGroupId": "prd-v030-decidim-cache",
+        "ReplicationGroupDescription": "prd-v032-decidim-cache",
+        "ReplicationGroupId": "prd-v032-decidim-cache",
         "SecurityGroupIds": [
           {
-            "Fn::ImportValue": "prd-v030decidimNetworkStack:ExportsOutputFnGetAttprdv030SecurityGroupForElasticCache25423B65GroupId37FEAEA2",
+            "Fn::ImportValue": "prd-v032decidimNetworkStack:ExportsOutputFnGetAttprdv032SecurityGroupForElasticCacheAF3990B3GroupIdF729416C",
           },
         ],
         "TransitEncryptionEnabled": false,

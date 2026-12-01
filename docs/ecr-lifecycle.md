@@ -19,7 +19,7 @@
 ```
 config/dev.json        → decidim-cfj
 config/staging.json    → decidim-cfj
-config/prd-v030.json   → decidim-cfj
+config/prd-v032.json   → decidim-cfj
 ```
 
 CDK はステージ別にスタックが分かれているため、どれか1つに所有させると「dev のデプロイが本番のイメージ保持に影響する」構造になります。CDK 側は `decidim-stack.ts` で `Repository.fromRepositoryName()` による参照にとどめており、これは意図的です。
