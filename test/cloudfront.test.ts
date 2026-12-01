@@ -108,11 +108,11 @@ test('/system は正規化したパスで判定し、各環境の代表ホスト
     ]),
   });
 
-  const prd = buildCloudFrontStack('prd-v030');
+  const prd = buildCloudFrontStack('prd-v032');
   prd.hasResourceProperties('AWS::WAFv2::WebACL', {
     Rules: Match.arrayWith([
       Match.objectLike({
-        Name: 'prd-v030-decidim-AllowSystemLogin',
+        Name: 'prd-v032-decidim-AllowSystemLogin',
         Priority: 7,
         Statement: {
           AndStatement: {
@@ -120,7 +120,7 @@ test('/system は正規化したパスで判定し、各環境の代表ホスト
               {
                 OrStatement: {
                   Statements: [
-                    hostIs('prd-v030-decidim.diycities.jp'),
+                    hostIs('prd-v032-decidim.diycities.jp'),
                     hostIs('production.diycities.jp'),
                   ],
                 },
@@ -133,7 +133,7 @@ test('/system は正規化したパスで判定し、各環境の代表ホスト
         Action: { Allow: {} },
       }),
       Match.objectLike({
-        Name: 'prd-v030-decidim-SystemLoginBlock',
+        Name: 'prd-v032-decidim-SystemLoginBlock',
         Priority: 8,
         Statement: normalizedSystemPath,
       }),
@@ -141,22 +141,19 @@ test('/system は正規化したパスで判定し、各環境の代表ホスト
   });
 });
 
-test.each(['dev', 'staging', 'prd-v030', 'prd-v032'])(
-  '%s は /system の許可 IP を SSM から読む',
-  (stage) => {
-    const template = buildCloudFrontStack(stage);
-    template.resourceCountIs('AWS::WAFv2::IPSet', 1);
-    template.hasResourceProperties('AWS::WAFv2::IPSet', {
-      Scope: 'CLOUDFRONT',
-      IPAddressVersion: 'IPV4',
-      Addresses: { Ref: Match.stringLikeRegexp('SsmParameterValue') },
-    });
-    template.hasParameter('*', {
-      Type: 'AWS::SSM::Parameter::Value<List<String>>',
-      Default: `/decidim-cfj/${stage}/SYSTEM_ALLOWED_IPV4`,
-    });
-  }
-);
+test.each(['dev', 'staging', 'prd-v032'])('%s は /system の許可 IP を SSM から読む', (stage) => {
+  const template = buildCloudFrontStack(stage);
+  template.resourceCountIs('AWS::WAFv2::IPSet', 1);
+  template.hasResourceProperties('AWS::WAFv2::IPSet', {
+    Scope: 'CLOUDFRONT',
+    IPAddressVersion: 'IPV4',
+    Addresses: { Ref: Match.stringLikeRegexp('SsmParameterValue') },
+  });
+  template.hasParameter('*', {
+    Type: 'AWS::SSM::Parameter::Value<List<String>>',
+    Default: `/decidim-cfj/${stage}/SYSTEM_ALLOWED_IPV4`,
+  });
+});
 
 test('Mailpit は dev・staging で許可 IP 以外を拒否する', () => {
   const staging = buildCloudFrontStack('staging');
@@ -187,10 +184,10 @@ test('Mailpit は dev・staging で許可 IP 以外を拒否する', () => {
     ]),
   });
 
-  const prd = buildCloudFrontStack('prd-v030');
+  const prd = buildCloudFrontStack('prd-v032');
   prd.hasResourceProperties('AWS::WAFv2::WebACL', {
     Rules: Match.not(
-      Match.arrayWith([Match.objectLike({ Name: 'prd-v030-decidim-MailpitBlock' })])
+      Match.arrayWith([Match.objectLike({ Name: 'prd-v032-decidim-MailpitBlock' })])
     ),
   });
 });
@@ -207,10 +204,10 @@ test('本番以外は代表ホストを CloudFront の別名と DNS に加える
     Type: 'A',
   });
 
-  const prd = buildCloudFrontStack('prd-v030');
+  const prd = buildCloudFrontStack('prd-v032');
   prd.hasResourceProperties('AWS::CloudFront::Distribution', {
     DistributionConfig: Match.objectLike({
-      Aliases: ['prd-v030-decidim-alb-origin.diycities.jp', '*.diycities.jp'],
+      Aliases: ['prd-v032-decidim-alb-origin.diycities.jp', '*.diycities.jp'],
     }),
   });
   prd.resourceCountIs('AWS::Route53::RecordSet', 0);
