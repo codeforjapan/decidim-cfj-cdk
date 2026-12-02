@@ -59,6 +59,31 @@ test('既定のビヘイビアは CloudFront のヘッダーもオリジンに�
   });
 });
 
+test('decidim-packs は Host と利用者の IP をオリジンに送る', () => {
+  const prd = buildCloudFrontStack('prd-v032');
+  prd.hasResourceProperties('AWS::CloudFront::OriginRequestPolicy', {
+    OriginRequestPolicyConfig: {
+      Name: 'prd-v032-decidim-packs',
+      HeadersConfig: {
+        HeaderBehavior: 'whitelist',
+        Headers: ['Host', 'CloudFront-Viewer-Address'],
+      },
+      QueryStringsConfig: { QueryStringBehavior: 'none' },
+      CookiesConfig: { CookieBehavior: 'none' },
+    },
+  });
+  prd.hasResourceProperties('AWS::CloudFront::Distribution', {
+    DistributionConfig: Match.objectLike({
+      CacheBehaviors: Match.arrayWith([
+        Match.objectLike({
+          PathPattern: 'decidim-packs/*',
+          OriginRequestPolicyId: { Ref: Match.stringLikeRegexp('PacksOriginRequestPolicy') },
+        }),
+      ]),
+    }),
+  });
+});
+
 test('崩れた絞り込みパラメータの URL を最初のルールでブロックする', () => {
   const prd = buildCloudFrontStack('prd-v032');
   prd.hasResourceProperties('AWS::WAFv2::WebACL', {

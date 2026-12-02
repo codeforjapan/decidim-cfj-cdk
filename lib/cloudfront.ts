@@ -460,10 +460,26 @@ export class CloudFrontStack extends Stack {
       logFilePrefix: 'cloudfront-logs/',
     });
 
+    // Host を送らないと、存在しないファイルはオリジンのホスト名の /system/ へリダイレクトされる
+    const packsOriginRequestPolicy = new cloudfront.OriginRequestPolicy(
+      this,
+      'PacksOriginRequestPolicy',
+      {
+        originRequestPolicyName: `${props.stage}-${props.serviceName}-packs`,
+        headerBehavior: cloudfront.OriginRequestHeaderBehavior.allowList(
+          'Host',
+          'CloudFront-Viewer-Address'
+        ),
+        queryStringBehavior: cloudfront.OriginRequestQueryStringBehavior.none(),
+        cookieBehavior: cloudfront.OriginRequestCookieBehavior.none(),
+      }
+    );
+
     distribution.addBehavior('decidim-packs/*', albOrigin, {
       allowedMethods: AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
       viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+      originRequestPolicy: packsOriginRequestPolicy,
     });
 
     distribution.addBehavior('/s3/*', s3Origin, {

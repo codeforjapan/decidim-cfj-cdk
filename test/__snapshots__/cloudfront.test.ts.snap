@@ -561,6 +561,9 @@ exports[`Cloudfront Stack Created 1`] = `
               ],
               "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
               "Compress": true,
+              "OriginRequestPolicyId": {
+                "Ref": "PacksOriginRequestPolicy3FDAF53D",
+              },
               "PathPattern": "decidim-packs/*",
               "TargetOriginId": "stagingdecidimCloudFrontStackDistributionOrigin1E886134A",
               "ViewerProtocolPolicy": "redirect-to-https",
@@ -694,6 +697,27 @@ exports[`Cloudfront Stack Created 1`] = `
         },
       },
       "Type": "AWS::CloudFront::ResponseHeadersPolicy",
+    },
+    "PacksOriginRequestPolicy3FDAF53D": {
+      "Properties": {
+        "OriginRequestPolicyConfig": {
+          "CookiesConfig": {
+            "CookieBehavior": "none",
+          },
+          "HeadersConfig": {
+            "HeaderBehavior": "whitelist",
+            "Headers": [
+              "Host",
+              "CloudFront-Viewer-Address",
+            ],
+          },
+          "Name": "staging-decidim-packs",
+          "QueryStringsConfig": {
+            "QueryStringBehavior": "none",
+          },
+        },
+      },
+      "Type": "AWS::CloudFront::OriginRequestPolicy",
     },
     "StageHostRecord74B913AC": {
       "Properties": {
