@@ -460,7 +460,7 @@ export class CloudFrontStack extends Stack {
       logFilePrefix: 'cloudfront-logs/',
     });
 
-    // Host を送らないと、存在しないファイルはオリジンのホスト名の /system/ へリダイレクトされる
+    // 存在しないファイルでも組織を特定して 404 を返せるように、Host を送る
     const packsOriginRequestPolicy = new cloudfront.OriginRequestPolicy(
       this,
       'PacksOriginRequestPolicy',
