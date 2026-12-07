@@ -4,9 +4,9 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { Config, getConfig } from '../lib/config';
 import { CloudFrontStack } from '../lib/cloudfront';
 
-function buildCloudFrontStack(stage: string) {
+function buildCloudFrontStack(stage: string, overrides: Partial<Config> = {}) {
   const app = new cdk.App();
-  const config: Config = getConfig(stage);
+  const config: Config = { ...getConfig(stage), ...overrides };
   const serviceName = `decidim`;
 
   const cloudfront = new CloudFrontStack(app, `${stage}${serviceName}CloudFrontStack`, {
@@ -16,6 +16,7 @@ function buildCloudFrontStack(stage: string) {
     domain: config.domain,
     certificateArn: config.cloudfrontCertificate,
     s3BucketName: `${config.s3Bucket}-bucket`,
+    signUpCaptcha: config.signUpCaptcha,
   });
 
   return Template.fromStack(cloudfront);
@@ -236,6 +237,96 @@ test('本番以外は代表ホストを CloudFront の別名と DNS に加える
     }),
   });
   prd.resourceCountIs('AWS::Route53::RecordSet', 0);
+});
+
+type SignUpRule = {
+  Priority: number;
+  Action: Record<string, unknown>;
+  CaptchaConfig: unknown;
+  Statement: Record<string, unknown>;
+};
+
+function signUpRules(template: Template): Record<string, SignUpRule> {
+  const acl = Object.values(template.findResources('AWS::WAFv2::WebACL'))[0] as {
+    Properties: { Rules: ({ Name: string } & SignUpRule)[] };
+  };
+  return Object.fromEntries(
+    acl.Properties.Rules.filter((rule) => rule.Name.includes('-SignUpCaptcha')).map((rule) => [
+      rule.Name.replace(/^.*-(SignUpCaptcha\w+)$/, '$1'),
+      rule,
+    ])
+  );
+}
+
+test('新規登録の画面と送信は、設定に従って WAF の CAPTCHA を数える', () => {
+  const { SignUpCaptchaPage: page, SignUpCaptchaSubmit: submit } = signUpRules(
+    buildCloudFrontStack('staging')
+  );
+
+  expect([page.Priority, submit.Priority]).toEqual([10, 11]);
+  expect(page.Action).toEqual({ Count: {} });
+  expect(submit.Action).toEqual({ Count: {} });
+  // 画面で解き直させて、送信までの時間を確保する
+  expect(page.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 600 } });
+  expect(submit.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 7200 } });
+});
+
+test('captcha にすると、新規登録でパズルを出す', () => {
+  const rules = signUpRules(buildCloudFrontStack('staging', { signUpCaptcha: 'captcha' }));
+
+  expect(Object.values(rules).map((rule) => rule.Action)).toEqual([
+    { Captcha: {} },
+    { Captcha: {} },
+  ]);
+});
+
+test('設定が無ければ、新規登録のルールを作らない', () => {
+  expect(signUpRules(buildCloudFrontStack('staging', { signUpCaptcha: undefined }))).toEqual({});
+});
+
+test('新規登録のルールは、登録の画面と送信のパスだけに当たる', () => {
+  const { SignUpCaptchaPage: pageRule, SignUpCaptchaSubmit: submitRule } = signUpRules(
+    buildCloudFrontStack('staging')
+  );
+  const page = new RegExp(
+    (pageRule.Statement as { RegexMatchStatement: { RegexString: string } }).RegexMatchStatement
+      .RegexString
+  );
+  const [method, path] = (
+    submitRule.Statement as {
+      AndStatement: {
+        Statements: [
+          { ByteMatchStatement: { SearchString: string } },
+          { RegexMatchStatement: { RegexString: string } },
+        ];
+      };
+    }
+  ).AndStatement.Statements;
+  const submit = new RegExp(path.RegexMatchStatement.RegexString);
+
+  expect(method.ByteMatchStatement.SearchString).toBe('POST');
+  [
+    '/ja/users/sign_up',
+    '/en/users/sign_up/',
+    '/zh-cn/users/sign_up',
+    '/ja/users/sign_up.html',
+    '/ja/users/sign_up.json',
+  ].forEach((p) => expect(page.test(p)).toBe(true));
+  ['/ja/users/sign_in', '/users/sign_up', '/ja/users/sign_up/extra', '/ja/processes'].forEach((p) =>
+    expect(page.test(p)).toBe(false)
+  );
+  ['/ja/users', '/en/users/', '/ja/users.html', '/ja/users.json'].forEach((p) =>
+    expect(submit.test(p)).toBe(true)
+  );
+  [
+    '/ja/users/sign_in',
+    '/ja/users/password',
+    '/ja/users/confirmation',
+    '/ja/users/invitation/accept',
+    '/ja/users/unlock',
+    '/ja/users/cancel',
+    '/ja/omniauth_registrations',
+  ].forEach((p) => expect(submit.test(p)).toBe(false));
 });
 
 test('Cloudfront Stack Created', () => {
