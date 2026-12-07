@@ -37,6 +37,7 @@ export interface CloudFrontProps extends BaseStackProps {
   certificateArn: string;
   domain: string;
   s3BucketName: string;
+  signUpCaptcha?: 'count' | 'captcha';
 }
 
 export class CloudFrontStack extends Stack {
@@ -94,6 +95,7 @@ export class CloudFrontStack extends Stack {
       statement: Record<string, unknown>;
       overrideAction?: { none: Record<string, never> };
       action?: Record<string, unknown>;
+      captchaConfig?: Record<string, unknown>;
       visibilityConfig: {
         cloudWatchMetricsEnabled: boolean;
         sampledRequestsEnabled: boolean;
@@ -342,6 +344,57 @@ export class CloudFrontStack extends Stack {
           cloudWatchMetricsEnabled: true,
           sampledRequestsEnabled: true,
           metricName: `${props.stage}-${props.serviceName}-MailpitBlock`,
+        },
+      });
+    }
+
+    // 新規登録の画面（GET /:locale/users/sign_up）と送信（POST /:locale/users）。
+    // 画面でパズルを解けば、トークンがあるうちは送信がそのまま通る。
+    if (props.signUpCaptcha) {
+      const localePrefix = '^/[a-z]{2,3}(-[a-z0-9]{2,4})?';
+      rules.push({
+        name: `${props.stage}-${props.serviceName}-SignUpCaptcha`,
+        priority: 10,
+        statement: {
+          orStatement: {
+            statements: [
+              {
+                regexMatchStatement: {
+                  regexString: `${localePrefix}/users/sign_up/?$`,
+                  fieldToMatch: { uriPath: {} },
+                  textTransformations: pathTransformations,
+                },
+              },
+              {
+                andStatement: {
+                  statements: [
+                    {
+                      byteMatchStatement: {
+                        searchString: 'POST',
+                        fieldToMatch: { method: {} },
+                        textTransformations: [{ priority: 0, type: 'NONE' }],
+                        positionalConstraint: 'EXACTLY',
+                      },
+                    },
+                    {
+                      regexMatchStatement: {
+                        regexString: `${localePrefix}/users/?$`,
+                        fieldToMatch: { uriPath: {} },
+                        textTransformations: pathTransformations,
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+        action: props.signUpCaptcha === 'captcha' ? { captcha: {} } : { count: {} },
+        captchaConfig: { immunityTimeProperty: { immunityTime: 1800 } },
+        visibilityConfig: {
+          cloudWatchMetricsEnabled: true,
+          sampledRequestsEnabled: true,
+          metricName: `${props.stage}-${props.serviceName}-SignUpCaptcha`,
         },
       });
     }

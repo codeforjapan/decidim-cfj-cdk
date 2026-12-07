@@ -114,6 +114,10 @@ export interface Config {
   // CDK 管理外の CloudFront（makeour.city、inochi-forum.org など）のうち、バケットを OAC で読ませるもの。
   // バケットポリシーは CDK が丸ごと管理するので、手で足した許可はデプロイで消える。
   extraCloudFrontDistributionArns?: string[];
+
+  // 新規登録の画面と送信に WAF の CAPTCHA をかける。count は数えるだけ、captcha でパズルを出す。
+  // 書かなければルールを作らない。
+  signUpCaptcha?: 'count' | 'captcha';
 }
 
 export const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
