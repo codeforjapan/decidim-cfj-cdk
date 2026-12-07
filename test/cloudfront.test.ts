@@ -239,74 +239,93 @@ test('本番以外は代表ホストを CloudFront の別名と DNS に加える
   prd.resourceCountIs('AWS::Route53::RecordSet', 0);
 });
 
-function signUpCaptchaRule(template: Template) {
+type SignUpRule = {
+  Priority: number;
+  Action: Record<string, unknown>;
+  CaptchaConfig: unknown;
+  Statement: Record<string, unknown>;
+};
+
+function signUpRules(template: Template): Record<string, SignUpRule> {
   const acl = Object.values(template.findResources('AWS::WAFv2::WebACL'))[0] as {
-    Properties: { Rules: { Name: string }[] };
+    Properties: { Rules: ({ Name: string } & SignUpRule)[] };
   };
-  return acl.Properties.Rules.find((rule) => rule.Name.endsWith('-SignUpCaptcha')) as
-    | {
-        Priority: number;
-        Action: Record<string, unknown>;
-        CaptchaConfig: unknown;
-        Statement: {
-          OrStatement: {
-            Statements: [
-              { RegexMatchStatement: { RegexString: string } },
-              {
-                AndStatement: {
-                  Statements: [
-                    { ByteMatchStatement: { SearchString: string } },
-                    { RegexMatchStatement: { RegexString: string } },
-                  ];
-                };
-              },
-            ];
-          };
-        };
-      }
-    | undefined;
+  return Object.fromEntries(
+    acl.Properties.Rules.filter((rule) => rule.Name.includes('-SignUpCaptcha')).map((rule) => [
+      rule.Name.replace(/^.*-(SignUpCaptcha\w+)$/, '$1'),
+      rule,
+    ])
+  );
 }
 
 test('新規登録の画面と送信は、設定に従って WAF の CAPTCHA を数える', () => {
-  const rule = signUpCaptchaRule(buildCloudFrontStack('staging'));
+  const { SignUpCaptchaPage: page, SignUpCaptchaSubmit: submit } = signUpRules(
+    buildCloudFrontStack('staging')
+  );
 
-  expect(rule?.Priority).toBe(10);
-  expect(rule?.Action).toEqual({ Count: {} });
-  expect(rule?.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 1800 } });
+  expect([page.Priority, submit.Priority]).toEqual([10, 11]);
+  expect(page.Action).toEqual({ Count: {} });
+  expect(submit.Action).toEqual({ Count: {} });
+  // 画面で解き直させて、送信までの時間を確保する
+  expect(page.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 600 } });
+  expect(submit.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 7200 } });
 });
 
 test('captcha にすると、新規登録でパズルを出す', () => {
-  const rule = signUpCaptchaRule(buildCloudFrontStack('staging', { signUpCaptcha: 'captcha' }));
+  const rules = signUpRules(buildCloudFrontStack('staging', { signUpCaptcha: 'captcha' }));
 
-  expect(rule?.Action).toEqual({ Captcha: {} });
+  expect(Object.values(rules).map((rule) => rule.Action)).toEqual([
+    { Captcha: {} },
+    { Captcha: {} },
+  ]);
 });
 
 test('設定が無ければ、新規登録のルールを作らない', () => {
-  const rule = signUpCaptchaRule(buildCloudFrontStack('staging', { signUpCaptcha: undefined }));
-
-  expect(rule).toBeUndefined();
+  expect(signUpRules(buildCloudFrontStack('staging', { signUpCaptcha: undefined }))).toEqual({});
 });
 
 test('新規登録のルールは、登録の画面と送信のパスだけに当たる', () => {
-  const statements = signUpCaptchaRule(buildCloudFrontStack('staging'))!.Statement.OrStatement
-    .Statements;
-  const page = new RegExp(statements[0].RegexMatchStatement.RegexString);
-  const [method, path] = statements[1].AndStatement.Statements;
+  const { SignUpCaptchaPage: pageRule, SignUpCaptchaSubmit: submitRule } = signUpRules(
+    buildCloudFrontStack('staging')
+  );
+  const page = new RegExp(
+    (pageRule.Statement as { RegexMatchStatement: { RegexString: string } }).RegexMatchStatement
+      .RegexString
+  );
+  const [method, path] = (
+    submitRule.Statement as {
+      AndStatement: {
+        Statements: [
+          { ByteMatchStatement: { SearchString: string } },
+          { RegexMatchStatement: { RegexString: string } },
+        ];
+      };
+    }
+  ).AndStatement.Statements;
   const submit = new RegExp(path.RegexMatchStatement.RegexString);
 
   expect(method.ByteMatchStatement.SearchString).toBe('POST');
-  ['/ja/users/sign_up', '/en/users/sign_up/', '/zh-cn/users/sign_up'].forEach((p) =>
-    expect(page.test(p)).toBe(true)
-  );
+  [
+    '/ja/users/sign_up',
+    '/en/users/sign_up/',
+    '/zh-cn/users/sign_up',
+    '/ja/users/sign_up.html',
+    '/ja/users/sign_up.json',
+  ].forEach((p) => expect(page.test(p)).toBe(true));
   ['/ja/users/sign_in', '/users/sign_up', '/ja/users/sign_up/extra', '/ja/processes'].forEach((p) =>
     expect(page.test(p)).toBe(false)
   );
-  ['/ja/users', '/en/users/'].forEach((p) => expect(submit.test(p)).toBe(true));
+  ['/ja/users', '/en/users/', '/ja/users.html', '/ja/users.json'].forEach((p) =>
+    expect(submit.test(p)).toBe(true)
+  );
   [
     '/ja/users/sign_in',
     '/ja/users/password',
-    '/ja/omniauth_registrations',
+    '/ja/users/confirmation',
+    '/ja/users/invitation/accept',
+    '/ja/users/unlock',
     '/ja/users/cancel',
+    '/ja/omniauth_registrations',
   ].forEach((p) => expect(submit.test(p)).toBe(false));
 });
 

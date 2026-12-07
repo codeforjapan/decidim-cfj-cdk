@@ -348,55 +348,70 @@ export class CloudFrontStack extends Stack {
       });
     }
 
-    // 新規登録の画面（GET /:locale/users/sign_up）と送信（POST /:locale/users）。
-    // 画面でパズルを解けば、トークンがあるうちは送信がそのまま通る。
+    // 新規登録の画面（GET /:locale/users/sign_up）と送信（POST /:locale/users）。拡張子付き（.html など）も同じ扱い。
+    // パズルを解いた時刻から数えるので、画面は短く、送信は長くする。画面を通れば送信まで最低 110 分は通る。
     if (props.signUpCaptcha) {
       const localePrefix = '^/[a-z]{2,3}(-[a-z0-9]{2,4})?';
-      rules.push({
-        name: `${props.stage}-${props.serviceName}-SignUpCaptcha`,
-        priority: 10,
-        statement: {
-          orStatement: {
-            statements: [
-              {
-                regexMatchStatement: {
-                  regexString: `${localePrefix}/users/sign_up/?$`,
-                  fieldToMatch: { uriPath: {} },
-                  textTransformations: pathTransformations,
-                },
-              },
-              {
-                andStatement: {
-                  statements: [
-                    {
-                      byteMatchStatement: {
-                        searchString: 'POST',
-                        fieldToMatch: { method: {} },
-                        textTransformations: [{ priority: 0, type: 'NONE' }],
-                        positionalConstraint: 'EXACTLY',
-                      },
-                    },
-                    {
-                      regexMatchStatement: {
-                        regexString: `${localePrefix}/users/?$`,
-                        fieldToMatch: { uriPath: {} },
-                        textTransformations: pathTransformations,
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
+      const signUpAction = props.signUpCaptcha === 'captcha' ? { captcha: {} } : { count: {} };
+      const signUpRules: {
+        suffix: string;
+        priority: number;
+        immunityTime: number;
+        statement: Record<string, unknown>;
+      }[] = [
+        {
+          suffix: 'SignUpCaptchaPage',
+          priority: 10,
+          immunityTime: 600,
+          statement: {
+            regexMatchStatement: {
+              regexString: `${localePrefix}/users/sign_up(\\.[a-z0-9]+)?/?$`,
+              fieldToMatch: { uriPath: {} },
+              textTransformations: pathTransformations,
+            },
           },
         },
-        action: props.signUpCaptcha === 'captcha' ? { captcha: {} } : { count: {} },
-        captchaConfig: { immunityTimeProperty: { immunityTime: 1800 } },
-        visibilityConfig: {
-          cloudWatchMetricsEnabled: true,
-          sampledRequestsEnabled: true,
-          metricName: `${props.stage}-${props.serviceName}-SignUpCaptcha`,
+        {
+          suffix: 'SignUpCaptchaSubmit',
+          priority: 11,
+          immunityTime: 7200,
+          statement: {
+            andStatement: {
+              statements: [
+                {
+                  byteMatchStatement: {
+                    searchString: 'POST',
+                    fieldToMatch: { method: {} },
+                    textTransformations: [{ priority: 0, type: 'NONE' }],
+                    positionalConstraint: 'EXACTLY',
+                  },
+                },
+                {
+                  regexMatchStatement: {
+                    regexString: `${localePrefix}/users(\\.[a-z0-9]+)?/?$`,
+                    fieldToMatch: { uriPath: {} },
+                    textTransformations: pathTransformations,
+                  },
+                },
+              ],
+            },
+          },
         },
-      });
+      ];
+      signUpRules.forEach(({ suffix, priority, immunityTime, statement }) =>
+        rules.push({
+          name: `${props.stage}-${props.serviceName}-${suffix}`,
+          priority,
+          statement,
+          action: signUpAction,
+          captchaConfig: { immunityTimeProperty: { immunityTime } },
+          visibilityConfig: {
+            cloudWatchMetricsEnabled: true,
+            sampledRequestsEnabled: true,
+            metricName: `${props.stage}-${props.serviceName}-${suffix}`,
+          },
+        })
+      );
     }
 
     const waf: aws_wafv2.CfnWebACL = new aws_wafv2.CfnWebACL(this, 'CfnWebACL', {
