@@ -305,6 +305,8 @@ test('除外する国が無ければ、国で絞らない', () => {
   Object.values(rules).forEach((rule) =>
     expect(JSON.stringify(rule.Statement)).not.toContain('GeoMatchStatement')
   );
+  // 画面のルールは余計な AND に包まれない
+  expect(rules.SignUpCaptchaPage.Statement).toHaveProperty('RegexMatchStatement');
 });
 
 test('設定が無ければ、新規登録のルールを作らない', () => {
