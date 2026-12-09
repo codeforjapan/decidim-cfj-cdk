@@ -38,6 +38,7 @@ export interface CloudFrontProps extends BaseStackProps {
   domain: string;
   s3BucketName: string;
   signUpCaptcha?: 'count' | 'captcha';
+  signUpCaptchaExemptCountries?: string[];
 }
 
 export class CloudFrontStack extends Stack {
@@ -398,11 +399,23 @@ export class CloudFrontStack extends Stack {
           },
         },
       ];
+      const exemptCountries = props.signUpCaptchaExemptCountries ?? [];
+      // 除外する国からのアクセスには当てない。WAF は AND の中に AND を直接置けないので、元が AND なら条件を足す
+      const notExempt = {
+        notStatement: { statement: { geoMatchStatement: { countryCodes: exemptCountries } } },
+      };
+      const scoped = (statement: Record<string, unknown>) => {
+        if (!exemptCountries.length) return statement;
+        const and = statement.andStatement as { statements: Record<string, unknown>[] } | undefined;
+        return {
+          andStatement: { statements: [...(and ? and.statements : [statement]), notExempt] },
+        };
+      };
       signUpRules.forEach(({ suffix, priority, immunityTime, statement }) =>
         rules.push({
           name: `${props.stage}-${props.serviceName}-${suffix}`,
           priority,
-          statement,
+          statement: scoped(statement),
           action: signUpAction,
           captchaConfig: { immunityTimeProperty: { immunityTime } },
           visibilityConfig: {

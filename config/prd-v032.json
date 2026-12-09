@@ -54,5 +54,6 @@
     "arn:aws:cloudfront::754230892200:distribution/E2MTSCGBQNOTFD",
     "arn:aws:cloudfront::887442827229:distribution/E2XE21ENN7AJRM"
   ],
-  "signUpCaptcha": "count"
+  "signUpCaptcha": "captcha",
+  "signUpCaptchaExemptCountries": ["JP"]
 }

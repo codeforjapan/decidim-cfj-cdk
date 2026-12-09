@@ -17,6 +17,7 @@ function buildCloudFrontStack(stage: string, overrides: Partial<Config> = {}) {
     certificateArn: config.cloudfrontCertificate,
     s3BucketName: `${config.s3Bucket}-bucket`,
     signUpCaptcha: config.signUpCaptcha,
+    signUpCaptchaExemptCountries: config.signUpCaptchaExemptCountries,
   });
 
   return Template.fromStack(cloudfront);
@@ -258,26 +259,54 @@ function signUpRules(template: Template): Record<string, SignUpRule> {
   );
 }
 
-test('新規登録の画面と送信は、設定に従って WAF の CAPTCHA を数える', () => {
-  const { SignUpCaptchaPage: page, SignUpCaptchaSubmit: submit } = signUpRules(
-    buildCloudFrontStack('staging')
-  );
+// 国の除外を付けたときは AndStatement の最後に国の条件が足されるので、それを除いた条件を返す
+function pathStatement(rule: SignUpRule): Record<string, unknown> {
+  const statements = (rule.Statement as { AndStatement: { Statements: Record<string, unknown>[] } })
+    .AndStatement.Statements;
+  const rest = statements.filter((statement) => !('NotStatement' in statement));
+  return rest.length === 1 ? rest[0] : { AndStatement: { Statements: rest } };
+}
 
-  expect([page.Priority, submit.Priority]).toEqual([10, 11]);
-  expect(page.Action).toEqual({ Count: {} });
-  expect(submit.Action).toEqual({ Count: {} });
-  // 画面で解き直させて、送信までの時間を確保する
-  expect(page.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 600 } });
-  expect(submit.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 7200 } });
+test('staging と本番は、日本以外からの新規登録にパズルを出す', () => {
+  ['staging', 'prd-v032'].forEach((stage) => {
+    const { SignUpCaptchaPage: page, SignUpCaptchaSubmit: submit } = signUpRules(
+      buildCloudFrontStack(stage)
+    );
+
+    [page, submit].forEach((rule) => {
+      expect(rule.Action).toEqual({ Captcha: {} });
+      const statements = (
+        rule.Statement as { AndStatement: { Statements: Record<string, unknown>[] } }
+      ).AndStatement.Statements;
+      // WAF は AND の中に AND を直接置けない
+      statements.forEach((statement) => expect(statement).not.toHaveProperty('AndStatement'));
+      expect(statements[statements.length - 1]).toEqual({
+        NotStatement: { Statement: { GeoMatchStatement: { CountryCodes: ['JP'] } } },
+      });
+    });
+    expect([page.Priority, submit.Priority]).toEqual([10, 11]);
+    // 画面で解き直させて、送信までの時間を確保する
+    expect(page.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 600 } });
+    expect(submit.CaptchaConfig).toEqual({ ImmunityTimeProperty: { ImmunityTime: 7200 } });
+  });
 });
 
-test('captcha にすると、新規登録でパズルを出す', () => {
-  const rules = signUpRules(buildCloudFrontStack('staging', { signUpCaptcha: 'captcha' }));
+test('count にすると数えるだけになる', () => {
+  const rules = signUpRules(buildCloudFrontStack('staging', { signUpCaptcha: 'count' }));
 
-  expect(Object.values(rules).map((rule) => rule.Action)).toEqual([
-    { Captcha: {} },
-    { Captcha: {} },
-  ]);
+  expect(Object.values(rules).map((rule) => rule.Action)).toEqual([{ Count: {} }, { Count: {} }]);
+});
+
+test('除外する国が無ければ、国で絞らない', () => {
+  const rules = signUpRules(
+    buildCloudFrontStack('staging', { signUpCaptchaExemptCountries: undefined })
+  );
+
+  Object.values(rules).forEach((rule) =>
+    expect(JSON.stringify(rule.Statement)).not.toContain('GeoMatchStatement')
+  );
+  // 画面のルールは余計な AND に包まれない
+  expect(rules.SignUpCaptchaPage.Statement).toHaveProperty('RegexMatchStatement');
 });
 
 test('設定が無ければ、新規登録のルールを作らない', () => {
@@ -289,11 +318,11 @@ test('新規登録のルールは、登録の画面と送信のパスだけに�
     buildCloudFrontStack('staging')
   );
   const page = new RegExp(
-    (pageRule.Statement as { RegexMatchStatement: { RegexString: string } }).RegexMatchStatement
-      .RegexString
+    (pathStatement(pageRule) as { RegexMatchStatement: { RegexString: string } })
+      .RegexMatchStatement.RegexString
   );
   const [method, path] = (
-    submitRule.Statement as {
+    pathStatement(submitRule) as {
       AndStatement: {
         Statements: [
           { ByteMatchStatement: { SearchString: string } },
