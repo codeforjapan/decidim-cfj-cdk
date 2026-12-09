@@ -99,6 +99,7 @@ const distribution = new CloudFrontStack(app, `${stage}${serviceName}CloudFrontS
   certificateArn: config.cloudfrontCertificate,
   s3BucketName: `${config.s3Bucket}-bucket`,
   signUpCaptcha: config.signUpCaptcha,
+  signUpCaptchaExemptCountries: config.signUpCaptchaExemptCountries,
 });
 distribution.addDependency(service);
 distribution.addDependency(s3Stack);

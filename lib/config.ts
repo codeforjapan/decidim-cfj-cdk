@@ -118,6 +118,9 @@ export interface Config {
   // 新規登録の画面と送信に WAF の CAPTCHA をかける。count は数えるだけ、captcha でパズルを出す。
   // 書かなければルールを作らない。
   signUpCaptcha?: 'count' | 'captcha';
+
+  // 新規登録の CAPTCHA をかけない国（ISO 3166-1 alpha-2。例：["JP"]）。アクセス元の IP で判定する。
+  signUpCaptchaExemptCountries?: string[];
 }
 
 export const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
