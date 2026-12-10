@@ -132,11 +132,11 @@ exports[`Cloudfront Stack Created 1`] = `
                   "QueryString": {},
                 },
                 "PositionalConstraint": "CONTAINS",
-                "SearchString": "%5b%5d%5b%5b%5d",
+                "SearchString": "[][[]",
                 "TextTransformations": [
                   {
                     "Priority": 0,
-                    "Type": "LOWERCASE",
+                    "Type": "URL_DECODE",
                   },
                 ],
               },

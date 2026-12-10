@@ -197,15 +197,15 @@ export class CloudFrontStack extends Stack {
     ];
 
     // 絞り込みのパラメータを崩した URL（filter[...][][[]...）を辿り続けるクローラーを止める。
-    // 画面の絞り込みフォームからはこの形の URL は作られない
+    // 画面の絞り込みフォームからはこの形の URL は作られない。括弧を URL エンコードしないで送るものもあるので、デコードしてから判定する
     rules.unshift({
       name: `${props.stage}-${props.serviceName}-MalformedFilterParams`,
       priority: 0,
       statement: {
         byteMatchStatement: {
-          searchString: '%5b%5d%5b%5b%5d',
+          searchString: '[][[]',
           fieldToMatch: { queryString: {} },
-          textTransformations: [{ priority: 0, type: 'LOWERCASE' }],
+          textTransformations: [{ priority: 0, type: 'URL_DECODE' }],
           positionalConstraint: 'CONTAINS',
         },
       },
