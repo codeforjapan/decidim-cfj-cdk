@@ -95,9 +95,9 @@ test('崩れた絞り込みパラメータの URL を最初のルールでブロ
         Priority: 0,
         Statement: {
           ByteMatchStatement: {
-            SearchString: '%5b%5d%5b%5b%5d',
+            SearchString: '[][[]',
             FieldToMatch: { QueryString: {} },
-            TextTransformations: [{ Priority: 0, Type: 'LOWERCASE' }],
+            TextTransformations: [{ Priority: 0, Type: 'URL_DECODE' }],
             PositionalConstraint: 'CONTAINS',
           },
         },
