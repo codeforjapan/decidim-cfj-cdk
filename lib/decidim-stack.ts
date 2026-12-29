@@ -132,6 +132,9 @@ export class DecidimStack extends cdk.Stack {
       dest: new DockerImageName(`${repo.repositoryUri}:latest`),
     });
 
+    // 本番は SES、それ以外は Mailpit に送る。SES の送信は本番のエンドポイント経由だけに許可している（network.ts）。
+    const usesMailpit = !isPrd(props.stage);
+
     const DecidimContainerEnvironment: { [key: string]: string } = {
       REDIS_URL: `redis://${props.cache}:6379`,
       REDIS_CACHE_URL: `redis://${props.cache}:6379`,
@@ -159,29 +162,27 @@ export class DecidimStack extends cdk.Stack {
         this,
         `/decidim-cfj/${props.stage}/SECRET_KEY_BASE`
       ),
-      SMTP_ADDRESS: ['dev', 'staging'].includes(props.stage)
+      SMTP_ADDRESS: usesMailpit
         ? `mailpit.${props.stage}-decidim.local`
         : ssm.StringParameter.valueForTypedStringParameterV2(
             this,
             `/decidim-cfj/${props.stage}/SMTP_ADDRESS`
           ),
-      SMTP_USERNAME: ['dev', 'staging'].includes(props.stage)
+      SMTP_USERNAME: usesMailpit
         ? 'mailpit'
         : ssm.StringParameter.valueForTypedStringParameterV2(
             this,
             `/decidim-cfj/${props.stage}/SMTP_USERNAME`
           ),
-      SMTP_PASSWORD: ['dev', 'staging'].includes(props.stage)
+      SMTP_PASSWORD: usesMailpit
         ? 'mailpit'
         : ssm.StringParameter.valueForTypedStringParameterV2(
             this,
             `/decidim-cfj/${props.stage}/SMTP_PASSWORD`
           ),
-      SMTP_DOMAIN: ['dev', 'staging'].includes(props.stage)
-        ? `mailpit.${props.stage}-decidim.local`
-        : props.ecs.smtpDomain,
-      SMTP_PORT: ['dev', 'staging'].includes(props.stage) ? '1025' : '587',
-      SMTP_STARTTLS: ['dev', 'staging'].includes(props.stage) ? 'false' : 'true',
+      SMTP_DOMAIN: usesMailpit ? `mailpit.${props.stage}-decidim.local` : props.ecs.smtpDomain,
+      SMTP_PORT: usesMailpit ? '1025' : '587',
+      SMTP_STARTTLS: usesMailpit ? 'false' : 'true',
       AWS_BUCKET_NAME: `${props.bucketName}-bucket`,
       SLACK_API_TOKEN: ssm.StringParameter.valueForTypedStringParameterV2(
         this,
@@ -491,7 +492,7 @@ export class DecidimStack extends cdk.Stack {
     });
 
     // === Mailpit（dev/staging環境専用メールキャプチャ） ===
-    if (['dev', 'staging'].includes(props.stage)) {
+    if (usesMailpit) {
       const mailNamespace = new servicediscovery.PrivateDnsNamespace(this, 'MailNamespace', {
         name: `${props.stage}-decidim.local`,
         vpc: props.vpc,

@@ -1,14 +1,18 @@
-import { VpcConfig } from './config';
+import { isPrd, VpcConfig } from './config';
 import { BaseStackProps } from './props';
 import {
   Stack,
   aws_ec2 as ec2,
+  aws_iam as iam,
   CfnOutput,
   aws_elasticache as elasticache,
   Tags,
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { IpAddresses, IVpc } from 'aws-cdk-lib/aws-ec2';
+
+// SMTP_USERNAME のアクセスキーの持ち主。
+const SES_SMTP_USER_NAME = 'ses-decidim-ap-northeast-1';
 
 export interface NetworkStackProps extends BaseStackProps {
   vpc?: VpcConfig;
@@ -73,15 +77,6 @@ export class NetworkStack extends Stack {
     sgForDecidimService.addIngressRule(sgForAlb, ec2.Port.tcp(80));
     this.sgForDecidimService = sgForDecidimService;
 
-    const sgForSes = new ec2.SecurityGroup(this, `${props.stage}SecurityGroupForSesService`, {
-      vpc,
-      securityGroupName: `${props.stage}ForSesService`,
-    });
-    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(465));
-    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(587));
-    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(2465));
-    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(2587));
-
     // SG for Rds
     const sgForRds = new ec2.SecurityGroup(this, `${props.stage}SecurityGroupForRDS`, {
       vpc,
@@ -110,7 +105,41 @@ export class NetworkStack extends Stack {
     sgForCache.addIngressRule(sgForDecidimService, ec2.Port.tcp(6379));
     this.sgForCache = sgForCache;
 
-    // VPC Endpoint for SES
+    // dev と staging のメールは Mailpit に送るので、SES のエンドポイントは本番だけに置く。
+    if (isPrd(props.stage)) {
+      this.createSesEndpoint(props, vpc, sgForDecidimService);
+    }
+
+    Tags.of(this.ecSubnetGroup).add('Project', 'Decidim');
+    Tags.of(this.ecSubnetGroup).add('Repository', 'decidim-cfj-cdk');
+    Tags.of(this.ecSubnetGroup).add('GovernmentName', 'code4japan');
+    Tags.of(this.ecSubnetGroup).add('Env', props.stage);
+    Tags.of(this.ecSubnetGroup).add('ManagedBy', 'cdk');
+    Tags.of(this.ecSubnetGroup).add(
+      'AppManagerCFNStackKey',
+      `${props.stage}${props.serviceName}Resources`
+    );
+  }
+
+  /**
+   * SES の SMTP 用のエンドポイントを置き、SMTP ユーザー（CDK の外で作ったもの）には
+   * このエンドポイントからの送信だけを許可する。SMTP の認証情報が漏れても VPC の外からは送れない。
+   * 外向きの 25 番ポートは AWS が止めているので、SMTP は 587 番で送る。
+   */
+  private createSesEndpoint(
+    props: NetworkStackProps,
+    vpc: IVpc,
+    sgForDecidimService: ec2.SecurityGroup
+  ): void {
+    const sgForSes = new ec2.SecurityGroup(this, `${props.stage}SecurityGroupForSesService`, {
+      vpc,
+      securityGroupName: `${props.stage}ForSesService`,
+    });
+    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(465));
+    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(587));
+    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(2465));
+    sgForSes.addIngressRule(sgForDecidimService, ec2.Port.tcp(2587));
+
     const endpoint = new ec2.InterfaceVpcEndpoint(this, `${props.stage}VpcEndpointForSES`, {
       vpc,
       service: ec2.InterfaceVpcEndpointAwsService.SES,
@@ -125,15 +154,18 @@ export class NetworkStack extends Stack {
     Tags.of(endpoint).add('Env', props.stage);
     Tags.of(endpoint).add('ManagedBy', 'cdk');
     Tags.of(endpoint).add('AppManagerCFNStackKey', `${props.stage}${props.serviceName}Resources`);
-    Tags.of(this.ecSubnetGroup).add('Project', 'Decidim');
-    Tags.of(this.ecSubnetGroup).add('Repository', 'decidim-cfj-cdk');
-    Tags.of(this.ecSubnetGroup).add('GovernmentName', 'code4japan');
-    Tags.of(this.ecSubnetGroup).add('Env', props.stage);
-    Tags.of(this.ecSubnetGroup).add('ManagedBy', 'cdk');
-    Tags.of(this.ecSubnetGroup).add(
-      'AppManagerCFNStackKey',
-      `${props.stage}${props.serviceName}Resources`
-    );
+
+    new iam.Policy(this, 'SesSmtpSendThroughEndpoint', {
+      policyName: `${props.stage}-ses-smtp-send-through-endpoint`,
+      users: [iam.User.fromUserName(this, 'SesSmtpUser', SES_SMTP_USER_NAME)],
+      statements: [
+        new iam.PolicyStatement({
+          actions: ['ses:SendRawEmail'],
+          resources: ['*'],
+          conditions: { StringEquals: { 'aws:SourceVpce': endpoint.vpcEndpointId } },
+        }),
+      ],
+    });
   }
 
   /**
