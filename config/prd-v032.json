@@ -17,7 +17,7 @@
 
   "s3Bucket": "prd-v032-decidim",
 
-  "cacheNodeType": "cache.t3.medium",
+  "cacheNodeType": "cache.t4g.small",
   "cacheEngine": "valkey",
   "engineVersion": "8.2",
   "numCacheNodes": 2,

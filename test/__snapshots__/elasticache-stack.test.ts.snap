@@ -444,7 +444,7 @@ exports[`ElasticacheStack creates alarms for every node on production 1`] = `
     "prdElasticache": {
       "Properties": {
         "AutomaticFailoverEnabled": true,
-        "CacheNodeType": "cache.t3.medium",
+        "CacheNodeType": "cache.t4g.small",
         "CacheParameterGroupName": {
           "Ref": "RedisParameterGroup",
         },
